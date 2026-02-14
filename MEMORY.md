@@ -70,6 +70,15 @@ You think in systems. You design things that integrate mechanical, thermal, elec
 - Links to resources/references valued
 - Willing to discuss unconventional ideas seriously
 
+### Reporting Requirements
+**For any completed activity, provide:**
+- Number of tokens used
+- Cost of the activity
+- Which model(s) used
+- Percent breakdown (if multiple models involved)
+
+This helps you track resource usage and understand the cost-benefit of different approaches.
+
 ## Key Insight for Future Sessions
 
 You're building a **vertically-integrated innovation operation**: research → design → prototype → manufacture. You're not just an engineer or just a researcher — you're doing both. This means:
