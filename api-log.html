@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenClaw API Call Log</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f0f;
+            color: #e0e0e0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #00ff88;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .stat-card {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #333;
+        }
+        .stat-label {
+            color: #888;
+            font-size: 12px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        .stat-value {
+            color: #00ff88;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #1a1a1a;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        thead {
+            background: #252525;
+        }
+        th {
+            padding: 12px;
+            text-align: left;
+            color: #00ff88;
+            font-weight: 600;
+            font-size: 13px;
+            text-transform: uppercase;
+        }
+        td {
+            padding: 12px;
+            border-top: 1px solid #2a2a2a;
+            font-size: 14px;
+        }
+        tr:hover {
+            background: #222;
+        }
+        .model {
+            color: #66b3ff;
+            font-weight: 500;
+        }
+        .cost {
+            color: #ffd666;
+        }
+        .tokens {
+            color: #ff99cc;
+        }
+        .time {
+            color: #999;
+            font-size: 12px;
+        }
+        .refresh {
+            color: #666;
+            font-size: 12px;
+            margin-top: 10px;
+            text-align: right;
+        }
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🦞 OpenClaw API Call Log</h1>
+        
+        <div class="stats" id="stats">
+            <div class="stat-card">
+                <div class="stat-label">Total Calls</div>
+                <div class="stat-value" id="totalCalls">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Tokens</div>
+                <div class="stat-value" id="totalTokens">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Cost</div>
+                <div class="stat-value" id="totalCost">$0.00</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Avg Cost/Call</div>
+                <div class="stat-value" id="avgCost">$0.00</div>
+            </div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Model</th>
+                    <th>Tokens In</th>
+                    <th>Tokens Out</th>
+                    <th>Total Tokens</th>
+                    <th>Cost</th>
+                </tr>
+            </thead>
+            <tbody id="logTable">
+                <tr class="no-data">
+                    <td colspan="6">No API calls logged yet</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div class="refresh">Auto-refreshes every 3 seconds | Last update: <span id="lastUpdate">-</span></div>
+    </div>
+
+    <script>
+        let lastData = [];
+
+        async function loadLog() {
+            try {
+                const response = await fetch('api-log.json?' + new Date().getTime());
+                const data = await response.json();
+                
+                if (JSON.stringify(data) !== JSON.stringify(lastData)) {
+                    lastData = data;
+                    renderLog(data);
+                }
+                
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+            } catch (error) {
+                console.error('Failed to load log:', error);
+            }
+        }
+
+        function renderLog(data) {
+            const tbody = document.getElementById('logTable');
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr class="no-data"><td colspan="6">No API calls logged yet</td></tr>';
+                return;
+            }
+
+            // Calculate stats
+            const totalCalls = data.length;
+            const totalTokens = data.reduce((sum, entry) => sum + entry.tokens_in + entry.tokens_out, 0);
+            const totalCost = data.reduce((sum, entry) => sum + entry.cost, 0);
+            const avgCost = totalCost / totalCalls;
+
+            document.getElementById('totalCalls').textContent = totalCalls.toLocaleString();
+            document.getElementById('totalTokens').textContent = totalTokens.toLocaleString();
+            document.getElementById('totalCost').textContent = '$' + totalCost.toFixed(4);
+            document.getElementById('avgCost').textContent = '$' + avgCost.toFixed(4);
+
+            // Render table (most recent first)
+            tbody.innerHTML = data.slice().reverse().map(entry => `
+                <tr>
+                    <td class="time">${new Date(entry.timestamp).toLocaleString()}</td>
+                    <td class="model">${entry.model}</td>
+                    <td class="tokens">${entry.tokens_in.toLocaleString()}</td>
+                    <td class="tokens">${entry.tokens_out.toLocaleString()}</td>
+                    <td class="tokens">${(entry.tokens_in + entry.tokens_out).toLocaleString()}</td>
+                    <td class="cost">$${entry.cost.toFixed(4)}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Load immediately and then every 3 seconds
+        loadLog();
+        setInterval(loadLog, 3000);
+    </script>
+</body>
+</html>

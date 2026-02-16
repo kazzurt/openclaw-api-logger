@@ -1,0 +1,14 @@
+# API log data (contains actual usage data)
+api-log.json
+
+# Node modules
+node_modules/
+
+# System files
+.DS_Store
+*.swp
+*.swo
+*~
+
+# OpenClaw config
+.openclaw/
